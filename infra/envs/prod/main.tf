@@ -59,14 +59,14 @@ output "ec2_public_ip" {
 
 module "dynamodb" {
   source = "../../modules/dynamodb"
-  name = var.env_name
+  name   = var.env_name
 }
 
 module "iam" {
-  source = "../../modules/iam"
-  name   = var.env_name
-  enable_dynamodb_access = true  
-  dynamodb_table_arn = module.dynamodb.table_arn 
+  source                 = "../../modules/iam"
+  name                   = var.env_name
+  enable_dynamodb_access = true
+  dynamodb_table_arn     = module.dynamodb.table_arn
 }
 
 output "orders_table" {

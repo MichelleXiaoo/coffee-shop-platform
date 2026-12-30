@@ -1,4 +1,4 @@
 variable "name" {
-  type = string
+  type        = string
   description = "Environment name prefix, e.g. coffee-dev"
 }

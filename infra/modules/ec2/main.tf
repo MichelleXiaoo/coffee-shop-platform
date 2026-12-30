@@ -18,9 +18,9 @@ resource "aws_security_group" "this" {
     for_each = length(var.allowed_http_cidrs) > 0 ? [1] : []
     content {
       description = "HTTP from allowed CIDRs"
-      from_port = var.app_port
-      to_port = var.app_port
-      protocol = "tcp"
+      from_port   = var.app_port
+      to_port     = var.app_port
+      protocol    = "tcp"
       cidr_blocks = var.allowed_http_cidrs
     }
   }
@@ -51,8 +51,8 @@ resource "aws_instance" "this" {
   tags = { Name = "${var.name}-app" }
 
   metadata_options {
-    http_endpoint = "enabled"
-    http_tokens = "required"    #IMDSv2 only
-    http_put_response_hop_limit = 2   # Allow containers to reach IMDS 
+    http_endpoint               = "enabled"
+    http_tokens                 = "required" #IMDSv2 only
+    http_put_response_hop_limit = 2          # Allow containers to reach IMDS 
   }
 }

@@ -20,14 +20,14 @@ variable "instance_type" {
 }
 
 variable "app_port" {
-  type = number
-  default = 80
+  type        = number
+  default     = 80
   description = "Port the app listens on"
 }
 
 variable "allowed_http_cidrs" {
-  type = list(string)
-  default = []
+  type        = list(string)
+  default     = []
   description = "CIDRs allowed inbound to app_port. Empty list = no inbound (secure default)."
 }
 
