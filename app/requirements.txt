@@ -1,4 +1,4 @@
 Flask==3.0.3
-gunicorn==22.0.0
+gunicorn==27.0.1
 boto3==1.35.0
 prometheus-flask-exporter==0.23.1
