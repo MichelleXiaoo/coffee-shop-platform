@@ -1,0 +1,37 @@
+version: 2
+
+updates:
+  # Python dependencies for the Flask app (app/requirements.txt)
+  - package-ecosystem: "pip"
+    directory: "/app"
+    schedule:
+      interval: "weekly"
+
+  # Base image + any build deps in app/Dockerfile
+  - package-ecosystem: "docker"
+    directory: "/app"
+    schedule:
+      interval: "weekly"
+
+  # Pinned action versions in .github/workflows/deploy.yml
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # Terraform provider constraints in the 4 independent root modules.
+  # Dependabot's terraform ecosystem scans one directory at a time and does
+  # not recurse into subdirectories, so a single entry at "infra/" would find
+  # nothing (no .tf files live directly there). "directories" lists each
+  # root module explicitly in one block instead of repeating the block 4
+  # times. infra/modules/* are not listed: they're local-path modules with
+  # no required_providers block of their own, so there's nothing for
+  # Dependabot to update there.
+  - package-ecosystem: "terraform"
+    directories:
+      - "/infra/backend"
+      - "/infra/shared"
+      - "/infra/envs/dev"
+      - "/infra/envs/prod"
+    schedule:
+      interval: "weekly"
