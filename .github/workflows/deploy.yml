@@ -30,6 +30,84 @@ jobs:
       - name: Build image (validation only)
         run: docker build -t coffee-shop:pr-${{ github.sha }} app
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install app dependencies and pytest
+        run: pip install -r app/requirements.txt pytest
+
+      - name: Run Flask app tests
+        run: pytest app/tests/
+
+  # ---------------------------------------------------------------------------
+  # Terraform formatting, checked once across the whole infra/ tree. No AWS
+  # credentials are used.
+  # ---------------------------------------------------------------------------
+  terraform-fmt:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: terraform fmt -check -recursive
+        run: terraform fmt -check -recursive infra/
+
+  # ---------------------------------------------------------------------------
+  # Terraform validation. infra/backend, infra/shared, infra/envs/dev and
+  # infra/envs/prod are 4 independent root modules, each with their own state
+  # and lock file, so each gets its own init + validate. No AWS credentials
+  # are used: init runs with -backend=false, so it never touches real state.
+  # ---------------------------------------------------------------------------
+  terraform-validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        root:
+          - infra/backend
+          - infra/shared
+          - infra/envs/dev
+          - infra/envs/prod
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: terraform init (${{ matrix.root }})
+        working-directory: ${{ matrix.root }}
+        run: terraform init -backend=false -input=false
+
+      - name: terraform validate (${{ matrix.root }})
+        working-directory: ${{ matrix.root }}
+        run: terraform validate
+
+  # ---------------------------------------------------------------------------
+  # Informational security/best-practice scan of the Terraform. Never fails
+  # the pipeline: findings are worth looking at, not worth blocking a PR over.
+  # ---------------------------------------------------------------------------
+  terraform-security-scan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Checkov (non-blocking)
+        uses: bridgecrewio/checkov-action@v12.3153.0
+        with:
+          directory: infra
+          quiet: true
+          soft_fail: true
+
   # ---------------------------------------------------------------------------
   # main: build and push ONCE. Both environments deploy this same image.
   # ---------------------------------------------------------------------------
@@ -192,7 +270,7 @@ jobs:
             --comment "Deploy ${{ github.sha }} to ${APP_ENV}" \
             --parameters file://params.json \
             --query "Command.CommandId" --output text)
-          
+
           echo "SSM command: $CMD_ID"
           aws ssm wait command-executed --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" || true
           aws ssm get-command-invocation \

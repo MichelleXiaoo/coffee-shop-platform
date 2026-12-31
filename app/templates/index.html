@@ -41,7 +41,7 @@
   <h2>Recent orders ({{ orders|length }})</h2>
   <ul>
     {% for o in orders %}
-      <li>{{ o.customer }} - {{ o.item }}</li>
+      <li>#{{ o.order_id[:8] }} - {{ o.item }}</li>
     {% else %}
       <li>No orders yet.</li>
     {% endfor %}

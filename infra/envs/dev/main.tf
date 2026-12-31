@@ -68,14 +68,14 @@ output "ec2_public_ip" {
 
 module "dynamodb" {
   source = "../../modules/dynamodb"
-  name = var.env_name
+  name   = var.env_name
 }
 
 module "iam" {
-  source = "../../modules/iam"
-  name   = var.env_name
-  enable_dynamodb_access = true    # literal - known at plan time
-  dynamodb_table_arn = module.dynamodb.table_arn  #computed - only used inside the policy
+  source                 = "../../modules/iam"
+  name                   = var.env_name
+  enable_dynamodb_access = true                      # literal - known at plan time
+  dynamodb_table_arn     = module.dynamodb.table_arn #computed - only used inside the policy
 }
 
 output "orders_table" {

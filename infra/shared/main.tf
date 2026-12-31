@@ -47,7 +47,7 @@ resource "aws_ecr_lifecycle_policy" "app" {
   policy = jsonencode({
     rules = [{
       rulePriority = 1
-      description   = "Keep only the 10 most recent images"
+      description  = "Keep only the 10 most recent images"
       selection = {
         tagStatus   = "any"
         countType   = "imageCountMoreThan"
@@ -63,14 +63,14 @@ output "repository_url" {
 }
 
 variable "github_repo" {
-  type = string
+  type        = string
   description = "GitHub repo in owner/name form"
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
-  url = "https://token.actions.githubusercontent.com"
+  url            = "https://token.actions.githubusercontent.com"
   client_id_list = ["sts.amazonaws.com"]
-  
+
   # GitHub's published CA thumbprints (both current values).
   # Hardcoded deliberately: deriving these from the TLS chain picked the leaf
   # certificate instead of the CA, which broke token validation.
@@ -83,78 +83,78 @@ resource "aws_iam_openid_connect_provider" "github" {
 # Only THIS repo, and only the main branch, may assume the role
 data "aws_iam_policy_document" "gha_assume" {
   statement {
-    effect = "Allow"
+    effect  = "Allow"
     actions = ["sts:AssumeRoleWithWebIdentity"]
 
     principals {
-      type = "Federated"
+      type        = "Federated"
       identifiers = [aws_iam_openid_connect_provider.github.arn]
     }
 
     condition {
-      test = "StringEquals"
+      test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:aud"
-      values = ["sts.amazonaws.com"]
+      values   = ["sts.amazonaws.com"]
     }
 
     condition {
-      test = "StringEquals"
+      test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values = ["repo:${var.github_repo}:ref:refs/heads/main"]
-    }    
+      values   = ["repo:${var.github_repo}:ref:refs/heads/main"]
+    }
   }
 }
 
 data "aws_iam_policy_document" "gha_permissions" {
   statement {
-    sid = "EcrAuthToken"
-    effect = "Allow"
-    actions = ["ecr:GetAuthorizationToken"]
-    resources = ["*"]      # this actin doesn't support resource scoping
+    sid       = "EcrAuthToken"
+    effect    = "Allow"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"] # this actin doesn't support resource scoping
   }
 
   statement {
-    sid = "EcrPushPull"
+    sid    = "EcrPushPull"
     effect = "Allow"
     actions = [
-        "ecr:BatchCheckLayerAvailability",
-        "ecr:InitiateLayerUpload",
-        "ecr:UploadLayerPart",
-        "ecr:CompleteLayerUpload",
-        "ecr:PutImage",
-        "ecr:BatchGetImage",
-        "ecr:GetDownloadUrlForLayer",
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:InitiateLayerUpload",
+      "ecr:UploadLayerPart",
+      "ecr:CompleteLayerUpload",
+      "ecr:PutImage",
+      "ecr:BatchGetImage",
+      "ecr:GetDownloadUrlForLayer",
     ]
-    resources = [aws_ecr_repository.app.arn]    # scoped to this repo only
+    resources = [aws_ecr_repository.app.arn] # scoped to this repo only
   }
 
   statement {
-    sid = "FindTargetInstances"
-    effect = "Allow"
-    actions = ["ec2:DescribeInstances"]
+    sid       = "FindTargetInstances"
+    effect    = "Allow"
+    actions   = ["ec2:DescribeInstances"]
     resources = ["*"]
   }
 
   statement {
-    sid = "DeployViaSSM"
+    sid    = "DeployViaSSM"
     effect = "Allow"
     actions = [
-        "ssm:SendCommand",
-        "ssm:GetCommandInvocation",
-        "ssm:ListCommandInvocations",
+      "ssm:SendCommand",
+      "ssm:GetCommandInvocation",
+      "ssm:ListCommandInvocations",
     ]
     resources = ["*"]
   }
 }
 
 resource "aws_iam_role" "github_actions" {
-  name = "coffee-shop-github-actions"
+  name               = "coffee-shop-github-actions"
   assume_role_policy = data.aws_iam_policy_document.gha_assume.json
 }
 
 resource "aws_iam_role_policy" "github_actions" {
-  name = "coffee-shop-pipeline"
-  role = aws_iam_role.github_actions.id
+  name   = "coffee-shop-pipeline"
+  role   = aws_iam_role.github_actions.id
   policy = data.aws_iam_policy_document.gha_permissions.json
 }
 
@@ -167,7 +167,7 @@ resource "aws_iam_user" "ci" {
 }
 
 resource "aws_iam_user_policy" "ci" {
-  name = "coffee-shop-pipeline"
-  user = aws_iam_user.ci.name
+  name   = "coffee-shop-pipeline"
+  user   = aws_iam_user.ci.name
   policy = data.aws_iam_policy_document.gha_permissions.json
 }
