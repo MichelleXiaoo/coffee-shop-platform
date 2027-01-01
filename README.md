@@ -401,6 +401,20 @@ Documented honestly rather than omitted:
   (`repo:owner@<owner-id>/repo@<repo-id>:ref:...`) rather than the plain-name form most
   documentation shows. Neither resolved it, so access keys were the pragmatic call and the root
   cause remains open.
+- **Pipeline authentication uses IAM access keys, not OIDC - Resolved.** OIDC originally failed 
+  even though every individual claim and trust condition checked outcorrect in isolation - turned 
+  out to be two separate, compounding bugs, each producingthe identical, unhelpful 
+  `Not authorized to perform sts:AssumeRoleWithWebIdentity` error regardless of which one was actually wrong:
+    1. The `github_repo` Terraform variable was stored already prefixed with `"repo:"`, while the trust
+    policy template also prepended `"repo:"` - producing a literal `repo:repo:...` condition that could
+    never match GitHub’s real token, no matter how correct the rest of the setup was.
+    2. After fixing that, the `build` job (no GitHub Environment) authenticatedsuccessfully - but 
+    `deploy-dev`/`deploy-prod` still failed, because GitHub issues a *different* `sub` claim shape for 
+    jobs that declare an Environment(`repo:OWNER@ID/REPO@ID:environment:NAME`) instead of the ref-based 
+    form(`:ref:refs/heads/main`). The trust policy only listed the ref-based value; wideningit to accept all three shapes this pipeline actually uses fixed it.
+  All three jobs now authenticate via OIDC and deploy successfully - confirmed end-to-endagainst live 
+  infrastructure, not just a passing pipeline. The static IAM user and itsaccess keys are kept in 
+  Terraform, unused, as a fallback.
 - **No automated tests.** The pipeline proves the image builds. It does not prove the app works.
 - **DynamoDB reads use `Scan`**, which is fine at this scale but would need a GSI and `Query` under
   real load.
