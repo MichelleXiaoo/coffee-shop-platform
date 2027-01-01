@@ -63,24 +63,26 @@ output "repository_url" {
 }
 
 variable "github_repo" {
-  type        = string
-  description = "GitHub repo in owner/name form"
+  type = string
+  # GitHub issues an ID-based sub claim for this repo (owner and repo name
+  # each suffixed with their immutable numeric GitHub ID via "@"), not the
+  # plain owner/name form. This value must NOT include the "repo:" prefix or
+  # the ":ref:..." suffix - those are added by gha_assume below. Previously
+  # this var's value was set to "repo:MichelleXiaoo@.../coffee-shop-platform@...",
+  # which duplicated the "repo:" prefix and made the sub condition never match.
+  description = "GitHub repo in ID-based OIDC sub form: owner@ownerId/repo@repoId"
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
   url            = "https://token.actions.githubusercontent.com"
   client_id_list = ["sts.amazonaws.com"]
 
-  # GitHub's published CA thumbprints (both current values).
-  # Hardcoded deliberately: deriving these from the TLS chain picked the leaf
-  # certificate instead of the CA, which broke token validation.
   thumbprint_list = [
     "6938fd4d98bab03faadb97b34396831e3780aea1",
     "1c58a3a8518e8759bf075b76b750d4f2df264fcd",
   ]
 }
 
-# Only THIS repo, and only the main branch, may assume the role
 data "aws_iam_policy_document" "gha_assume" {
   statement {
     effect  = "Allow"
@@ -110,7 +112,7 @@ data "aws_iam_policy_document" "gha_permissions" {
     sid       = "EcrAuthToken"
     effect    = "Allow"
     actions   = ["ecr:GetAuthorizationToken"]
-    resources = ["*"] # this actin doesn't support resource scoping
+    resources = ["*"]
   }
 
   statement {
@@ -125,7 +127,7 @@ data "aws_iam_policy_document" "gha_permissions" {
       "ecr:BatchGetImage",
       "ecr:GetDownloadUrlForLayer",
     ]
-    resources = [aws_ecr_repository.app.arn] # scoped to this repo only
+    resources = [aws_ecr_repository.app.arn]
   }
 
   statement {

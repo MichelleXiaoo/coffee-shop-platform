@@ -114,17 +114,25 @@ jobs:
   build:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # required to request the OIDC token below
     outputs:
       image: ${{ steps.push.outputs.image }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC - no stored secrets)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ secrets.AWS_GITHUB_ACTIONS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          # Fallback if OIDC fails again: comment out the two lines above,
+          # uncomment the two below. The access-key secrets and the
+          # aws_iam_user.ci that owns them are kept in Terraform for exactly
+          # this revert.
+          # aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          # aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
 
       - name: Log in to Amazon ECR
         id: ecr
@@ -148,18 +156,25 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     environment: dev
+    permissions:
+      id-token: write # required to request the OIDC token below
     env:
       IMAGE: ${{ needs.build.outputs.image }}
       TARGET_TAG: coffee-dev-app
       APP_ENV: dev
       ORDERS_TABLE: coffee-dev-orders
     steps:
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC - no stored secrets)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ secrets.AWS_GITHUB_ACTIONS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          # Fallback if OIDC fails again: comment out the two lines above,
+          # uncomment the two below. The access-key secrets and the
+          # aws_iam_user.ci that owns them are kept in Terraform for exactly
+          # this revert.
+          # aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          # aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
 
       - name: Find target instance
         id: target
@@ -222,18 +237,25 @@ jobs:
     needs: [build, deploy-dev]
     runs-on: ubuntu-latest
     environment: prod
+    permissions:
+      id-token: write # required to request the OIDC token below
     env:
       IMAGE: ${{ needs.build.outputs.image }}
       TARGET_TAG: coffee-prod-app
       APP_ENV: prod
       ORDERS_TABLE: coffee-prod-orders
     steps:
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC - no stored secrets)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ secrets.AWS_GITHUB_ACTIONS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          # Fallback if OIDC fails again: comment out the two lines above,
+          # uncomment the two below. The access-key secrets and the
+          # aws_iam_user.ci that owns them are kept in Terraform for exactly
+          # this revert.
+          # aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          # aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
 
       - name: Find target instance
         id: target

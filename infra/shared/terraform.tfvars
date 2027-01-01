@@ -1,1 +1,1 @@
-github_repo = "repo:MichelleXiaoo@180897411/coffee-shop-platform@1358888661"
+github_repo = "MichelleXiaoo@180897411/coffee-shop-platform@1358888661"
